@@ -1,5 +1,5 @@
 // Cache hors ligne. Incrémentez VERSION à chaque mise à jour des fichiers.
-const VERSION = "caces-v2";
+const VERSION = "caces-v3";
 const FILES = ["./", "index.html", "styles.css", "app.js", "questions.js", "questions-r489-cat3.js", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener("activate", (e) => {
