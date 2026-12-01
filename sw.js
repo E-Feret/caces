@@ -1,6 +1,6 @@
 // Cache hors ligne. Incrémentez VERSION à chaque mise à jour des fichiers.
-const VERSION = "caces-v4";
-const FILES = ["./", "index.html", "styles.css", "app.js", "questions.js", "questions-r489-cat3.js", "learn.js", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png"];
+const VERSION = "caces-v5";
+const FILES = ["./", "index.html", "styles.css", "app.js", "questions.js", "questions-r489-cat3.js", "learn.js", "fonts/urbanist-500.woff2", "fonts/urbanist-600.woff2", "fonts/urbanist-700.woff2", "fonts/urbanist-800.woff2", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener("activate", (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== VERSION).map((k) => caches.delete(k)))));

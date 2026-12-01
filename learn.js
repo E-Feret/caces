@@ -58,7 +58,7 @@ const LEARN = {
   intro: "L'essentiel à connaître avant la formation et l'évaluation pratique : les éléments du chariot, les commandes, la prise de poste, la conduite et la fin de poste.",
   sections: [
     {
-      id: "bref", icon: "🚜", title: "Le chariot cat. 3 en bref", sub: "Ce qui change par rapport au 1B",
+      id: "bref", icon: "🦺", title: "Le chariot cat. 3 en bref", sub: "Ce qui change par rapport au 1B",
       blocks: [
         { type: "p", text: "La catégorie 3 concerne les <b>chariots élévateurs frontaux en porte-à-faux</b>, d'une capacité jusqu'à <b>6 tonnes</b>." },
         { type: "list", items: [

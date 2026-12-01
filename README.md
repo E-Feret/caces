@@ -45,6 +45,11 @@ Installable sur téléphone (PWA) et utilisable hors ligne.
 - Couverture des 8 thèmes théoriques du programme R489 : connaissances générales et dispositif CACES, technologie, catégories,
   physique, stabilité, risques, exploitation, vérifications d'usage (prise et fin de poste).
 
+## Design
+- Mobile first : navigation par barre en bas (Accueil · Apprendre · Progrès), cadre « téléphone » centré sur grand écran.
+- Palette : pêche, orange `#F9A26C`, lavande `#8C89E4`, anthracite `#2F3036` (variables CSS en tête de `styles.css`).
+- Police Urbanist embarquée dans `fonts/` (licence SIL OFL, voir `fonts/OFL-LICENSE.txt`) : fonctionne hors ligne.
+
 ## Mettre à jour
 - Tronc commun : ajouter des questions **à la fin** du tableau dans `questions.js`, avec un `id` fixe (`tc-018`, `tc-019`…).
   Les 183 premières questions, sans `id`, sont identifiées par leur position : ne pas les déplacer.
