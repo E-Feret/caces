@@ -2,9 +2,27 @@
 // Format : { t: thème, q: question, o: [options], a: index (ou tableau d'index si plusieurs réponses), e: explication }
 // Pour ajouter des questions : ajoutez-les À LA FIN du tableau (les identifiants sont basés sur la position).
 
+// Liste des CACES proposés dans le sélecteur.
+// cat = catégorie utilisée pour filtrer les questions (champ « c » des questions).
+// Les questions sans champ « c » forment le tronc commun R489 et sont incluses dans toutes les catégories.
+// ready: false → affiché « Bientôt » et non sélectionnable.
+const CACES = [
+  { id: "r489-3", cat: "3", label: "R489 · Catégorie 3", sub: "Chariots frontaux en porte-à-faux ≤ 6 000 kg", ready: true },
+  { id: "r489-tc", cat: null, label: "R489 · Tronc commun", sub: "Connaissances communes à toutes les catégories", ready: true },
+  { id: "r489-1a", cat: "1A", label: "R489 · Catégorie 1A", sub: "Transpalettes à conducteur porté, préparateurs au sol (levée ≤ 1 m)", ready: false },
+  { id: "r489-1b", cat: "1B", label: "R489 · Catégorie 1B", sub: "Gerbeurs à conducteur porté (levée > 1,20 m)", ready: false },
+  { id: "r489-2a", cat: "2A", label: "R489 · Catégorie 2A", sub: "Chariots à plateau porteur ≤ 2 000 kg", ready: false },
+  { id: "r489-2b", cat: "2B", label: "R489 · Catégorie 2B", sub: "Chariots tracteurs industriels ≤ 25 000 kg", ready: false },
+  { id: "r489-4", cat: "4", label: "R489 · Catégorie 4", sub: "Chariots frontaux en porte-à-faux > 6 000 kg", ready: false },
+  { id: "r489-5", cat: "5", label: "R489 · Catégorie 5", sub: "Chariots à mât rétractable", ready: false },
+  { id: "r489-6", cat: "6", label: "R489 · Catégorie 6", sub: "Chariots à poste de conduite élevable", ready: false },
+  { id: "r489-7", cat: "7", label: "R489 · Catégorie 7", sub: "Conduite hors production", ready: false },
+];
+
 const THEMES = {
   reg: "Réglementation & rôles",
   techno: "Technologie & stabilité",
+  physique: "Physique, charges & abaques",
   conduite: "Circulation & conduite",
   manut: "Manutention & gerbage",
   energie: "Énergies & batteries",

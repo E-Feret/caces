@@ -8,14 +8,30 @@
   const topInfo = document.getElementById("topInfo");
 
   // Identifiant stable par question = position dans la banque
-  QUESTIONS.forEach((q, i) => { q.id = i; q.multi = Array.isArray(q.a); q.ans = q.multi ? q.a : [q.a]; });
+  // Identifiant : champ « id » fixe s'il existe, sinon position (questions historiques de questions.js)
+  const QBY = {};
+  QUESTIONS.forEach((q, i) => { q.id = q.id ?? i; q.multi = Array.isArray(q.a); q.ans = q.multi ? q.a : [q.a]; QBY[q.id] = q; });
+  const Q = (id) => QBY[id];
+  const cacesById = (id) => CACES.find((c) => c.id === id) || CACES.find((c) => c.id === "r489-tc");
+  // Questions d'un CACES : tronc commun (sans « c ») + questions spécifiques à sa catégorie
+  const poolFor = (cid) => { const c = cacesById(cid); return QUESTIONS.filter((q) => !q.c || (c.cat && q.c.includes(c.cat))); };
 
   // ---------- Stockage ----------
-  const defaults = () => ({ sessions: [], qstats: {}, settings: { size: 100, threshold: 80, mode: "smart", themes: Object.keys(THEMES) } });
+  const defaults = () => ({ sessions: [], qstats: {}, settings: { size: 100, threshold: 80, mode: "smart", themes: Object.keys(THEMES), caces: "r489-3", v: 2 } });
   let db;
   function load() {
     try { db = Object.assign(defaults(), JSON.parse(localStorage.getItem(STORE_KEY)) || {}); }
     catch { db = defaults(); }
+    const oldVersion = db.settings.v;
+    db.settings = Object.assign(defaults().settings, db.settings);
+    if (oldVersion !== 2) { // migration : nouveau thème + choix du CACES
+      if (!db.settings.themes.includes("physique")) db.settings.themes.push("physique");
+      db.settings.caces = "r489-3"; db.settings.v = 2;
+    }
+    if (!cacesById(db.settings.caces).ready) db.settings.caces = "r489-3";
+    // si des questions ont été retirées de la banque, on les ignore dans les anciennes sessions
+    db.sessions.forEach((x) => { x.items = x.items.filter((it) => QBY[it.id]); if (x.pos >= x.items.length) x.pos = Math.max(0, x.items.length - 1); });
+    db.sessions = db.sessions.filter((x) => x.items.length);
   }
   function save() {
     try { localStorage.setItem(STORE_KEY, JSON.stringify(db)); }
@@ -39,8 +55,8 @@
   const getSession = (id) => db.sessions.find((s) => s.id === id);
 
   // ---------- Création de session ----------
-  function pickQuestions(themes, size, mode) {
-    let pool = QUESTIONS.filter((q) => themes.includes(q.t));
+  function pickQuestions(caces, themes, size, mode) {
+    let pool = poolFor(caces).filter((q) => themes.includes(q.t));
     const st = (q) => db.qstats[q.id] || { seen: 0, wrong: 0 };
     if (mode === "errors") {
       pool = pool.filter((q) => st(q).wrong > 0);
@@ -60,12 +76,13 @@
   }
 
   function startSession(opts) {
-    const qs = pickQuestions(opts.themes, opts.size, opts.mode);
+    const qs = pickQuestions(opts.caces, opts.themes, opts.size, opts.mode);
     if (!qs.length) { toast(opts.mode === "errors" ? "Aucune erreur enregistrée pour l'instant 👍" : "Aucune question pour ces thèmes"); return; }
     const s = {
       id: Date.now().toString(36),
       created: Date.now(),
       mode: opts.mode,
+      caces: opts.caces,
       themes: opts.themes,
       items: qs.map((q) => ({ id: q.id, order: shuffle(q.o.map((_, i) => i)), sel: null, ok: null })),
       pos: 0,
@@ -79,19 +96,26 @@
   // ---------- Écran d'accueil ----------
   function renderHome() {
     window.scrollTo(0, 0);
-    topInfo.textContent = "";
     const run = current();
-    const done = db.sessions.filter((s) => s.finished);
-    const seenCount = Object.values(db.qstats).filter((s) => s.seen > 0).length;
-    const avg = done.length ? Math.round(done.reduce((a, s) => a + s.score, 0) / done.length) : null;
-    const errCount = Object.values(db.qstats).filter((s) => s.wrong > 0).length;
     const st = db.settings;
-    const countBy = (t) => QUESTIONS.filter((q) => q.t === t).length;
+    const cc = cacesById(st.caces);
+    const pool = poolFor(cc.id);
+    const sessCaces = (s) => s.caces || "r489-tc";
+    const done = db.sessions.filter((s) => s.finished && sessCaces(s) === cc.id);
+    const seenCount = pool.filter((q) => (db.qstats[q.id] || {}).seen > 0).length;
+    const avg = done.length ? Math.round(done.reduce((a, s) => a + s.score, 0) / done.length) : null;
+    const errCount = pool.filter((q) => (db.qstats[q.id] || {}).wrong > 0).length;
+    const countBy = (t) => pool.filter((q) => q.t === t).length;
 
     app.innerHTML = `
-      <h1>Révision théorique</h1>
+      <button class="caces-pick" id="pickCaces">
+        <span class="cp-label">CACES révisé</span>
+        <span class="cp-name">${esc(cc.label)}</span>
+        <span class="cp-sub">${esc(cc.sub)}</span>
+        <span class="cp-change">Changer ▾</span>
+      </button>
       <div class="stats-grid">
-        <div class="stat"><b>${seenCount}/${QUESTIONS.length}</b><span>questions vues</span></div>
+        <div class="stat"><b>${seenCount}/${pool.length}</b><span>questions vues</span></div>
         <div class="stat"><b>${done.length}</b><span>sessions finies</span></div>
         <div class="stat"><b>${avg === null ? "–" : avg + "%"}</b><span>moyenne</span></div>
       </div>
@@ -126,13 +150,13 @@
         <div class="field" style="margin-bottom:6px">
           <span class="field-title">Thèmes</span>
           <div class="checks">
-            ${Object.entries(THEMES).map(([k, v]) => `<label><input type="checkbox" name="theme" value="${k}" ${st.themes.includes(k) ? "checked" : ""}>${esc(v)}<span class="count">${countBy(k)}</span></label>`).join("")}
+            ${Object.entries(THEMES).filter(([k]) => countBy(k) > 0).map(([k, v]) => `<label><input type="checkbox" name="theme" value="${k}" ${st.themes.includes(k) ? "checked" : ""}>${esc(v)}<span class="count">${countBy(k)}</span></label>`).join("")}
           </div>
         </div>
       </div>
       <button class="btn primary" id="start">${run ? "Démarrer une nouvelle session" : "Démarrer"}</button>
 
-      ${renderThemeStats()}
+      ${renderThemeStats(pool)}
 
       <h2>Historique</h2>
       ${db.sessions.length ? db.sessions.slice().reverse().map(histItem).join("") : `<p class="muted">Aucune session pour l'instant.</p>`}
@@ -147,7 +171,7 @@
         <button class="btn danger" id="reset">Tout effacer</button>
         <input type="file" id="importFile" accept="application/json" class="hidden">
       </div>
-      <p class="muted small" style="text-align:center;margin-top:20px">${QUESTIONS.length} questions — outil d'entraînement non officiel.</p>
+      <p class="muted small" style="text-align:center;margin-top:20px">${pool.length} questions pour ce CACES — outil d'entraînement non officiel.</p>
     `;
 
     const readOpts = () => {
@@ -155,7 +179,9 @@
       return {
         size: size === "all" ? "all" : Number(size),
         mode: app.querySelector("input[name=mode]:checked").value,
-        themes: [...app.querySelectorAll("input[name=theme]:checked")].map((i) => i.value),
+        themes: [...app.querySelectorAll("input[name=theme]:checked")].map((i) => i.value)
+          .concat(Object.keys(THEMES).filter((k) => countBy(k) === 0 && db.settings.themes.includes(k))),
+        caces: cc.id,
       };
     };
     app.querySelectorAll("input").forEach((i) => i.addEventListener("change", () => {
@@ -163,7 +189,7 @@
     }));
     app.querySelector("#start").onclick = () => {
       const o = readOpts();
-      if (!o.themes.length) return toast("Choisissez au moins un thème");
+      if (!o.themes.some((t) => countBy(t) > 0)) return toast("Choisissez au moins un thème");
       const r = current();
       if (r && !confirm("Une session est en cours. L'abandonner et en démarrer une nouvelle ?")) return;
       if (r) db.sessions = db.sessions.filter((s) => s !== r);
@@ -180,6 +206,9 @@
       const s = getSession(b.dataset.session);
       s.finished ? renderResults(s.id) : renderQuiz(s.id);
     });
+    app.querySelector("#pickCaces").onclick = openCacesSheet;
+    topInfo.innerHTML = `<button class="top-chip" id="topCaces">${esc(cc.cat ? "Cat. " + cc.cat : "Tronc commun")} ▾</button>`;
+    topInfo.querySelector("#topCaces").onclick = openCacesSheet;
     app.querySelector("#export").onclick = exportData;
     const file = app.querySelector("#importFile");
     app.querySelector("#import").onclick = () => file.click();
@@ -195,17 +224,17 @@
     const passed = s.finished && s.score >= db.settings.threshold;
     return `<button class="hist-item" data-session="${s.id}">
       <span class="pct">${s.finished ? s.score + "%" : "…"}</span>
-      <span class="meta"><b>${s.items.length} questions</b><br>${fmtDate(s.created)}${s.finished ? "" : ` · ${answered} répondues`}</span>
+      <span class="meta"><b>${esc(cacesById(s.caces || "r489-tc").label)}</b> · ${s.items.length} q.<br>${fmtDate(s.created)}${s.finished ? "" : ` · ${answered} répondues`}</span>
       ${s.finished ? `<span class="pill ${passed ? "ok" : "ko"}">${passed ? "Réussi" : "À revoir"}</span>` : `<span class="pill run">En cours</span>`}
     </button>`;
   }
 
-  function renderThemeStats() {
+  function renderThemeStats(pool) {
     const rows = Object.entries(THEMES).map(([k, v]) => {
       let seen = 0, wrong = 0;
-      QUESTIONS.filter((q) => q.t === k).forEach((q) => { const s = db.qstats[q.id]; if (s) { seen += s.seen; wrong += s.wrong; } });
-      return { v, seen, rate: seen ? pct(seen - wrong, seen) : null };
-    });
+      pool.filter((q) => q.t === k).forEach((q) => { const s = db.qstats[q.id]; if (s) { seen += s.seen; wrong += s.wrong; } });
+      return { v, seen, n: pool.filter((q) => q.t === k).length, rate: seen ? pct(seen - wrong, seen) : null };
+    }).filter((r) => r.n > 0);
     if (!rows.some((r) => r.seen)) return "";
     return `<h2>Réussite par thème</h2><div class="card">${rows.map((r) => `
       <div class="bar-line"><div class="lbl"><span>${esc(r.v)}</span><b>${r.rate === null ? "–" : r.rate + "%"}</b></div>
@@ -220,7 +249,7 @@
     const s = getSession(id);
     if (!s) return renderHome();
     const item = s.items[s.pos];
-    const q = QUESTIONS[item.id];
+    const q = Q(item.id);
     const answered = item.sel !== null;
     const nbAnswered = s.items.filter((i) => i.sel).length;
     const goodSoFar = s.items.filter((i) => i.ok).length;
@@ -320,7 +349,7 @@
 
     const byTheme = {};
     s.items.forEach((it) => {
-      const t = QUESTIONS[it.id].t;
+      const t = Q(it.id).t;
       byTheme[t] = byTheme[t] || { n: 0, ok: 0 };
       byTheme[t].n++; if (it.ok) byTheme[t].ok++;
     });
@@ -331,7 +360,7 @@
       <h1>Résultat</h1>
       <div class="card">
         <div class="score-big">${s.score}%</div>
-        <p class="muted" style="text-align:center;margin:0 0 12px">${good} bonnes réponses sur ${s.items.length} · ${fmtDate(s.created)}</p>
+        <p class="muted" style="text-align:center;margin:0 0 12px">${esc(cacesById(s.caces || "r489-tc").label)}<br>${good} bonnes réponses sur ${s.items.length} · ${fmtDate(s.created)}</p>
         <div class="verdict ${passed ? "ok" : "ko"}">${passed ? "Objectif atteint 🎉" : `Objectif de ${db.settings.threshold}% non atteint — on continue !`}</div>
       </div>
       <div class="card">
@@ -363,7 +392,7 @@
   }
 
   function reviewItem(it) {
-    const q = QUESTIONS[it.id];
+    const q = Q(it.id);
     const sel = it.sel || [];
     const lis = it.order.map((i, d) => {
       const cls = q.ans.includes(i) ? "good" : sel.includes(i) ? "bad" : "";
@@ -377,6 +406,31 @@
       <ul>${lis}</ul>
       <p class="muted small" style="margin:10px 0 0">${esc(q.e)}</p>
     </div>`;
+  }
+
+  // ---------- Sélecteur de CACES (feuille en bas d'écran) ----------
+  function openCacesSheet() {
+    const cur = db.settings.caces;
+    const wrap = document.createElement("div");
+    wrap.className = "sheet-backdrop";
+    wrap.innerHTML = `<div class="sheet" role="dialog" aria-label="Choisir le CACES">
+      <div class="sheet-grip"></div>
+      <h2 style="margin-top:4px">Quel CACES réviser ?</h2>
+      ${CACES.map((c) => `<button class="caces-opt ${c.id === cur ? "on" : ""}" data-c="${c.id}" ${c.ready ? "" : "disabled"}>
+        <span><b>${esc(c.label)}</b><br><span class="muted small">${esc(c.sub)}</span></span>
+        ${c.ready ? (c.id === cur ? `<span class="pill ok">Choisi</span>` : `<span class="small muted">${poolFor(c.id).length} q.</span>`) : `<span class="pill run">Bientôt</span>`}
+      </button>`).join("")}
+      <button class="btn" id="closeSheet" style="margin-top:8px">Fermer</button>
+    </div>`;
+    document.body.appendChild(wrap);
+    document.body.style.overflow = "hidden";
+    const close = () => { wrap.remove(); document.body.style.overflow = ""; };
+    wrap.onclick = (e) => { if (e.target === wrap) close(); };
+    wrap.querySelector("#closeSheet").onclick = close;
+    wrap.querySelectorAll(".caces-opt:not([disabled])").forEach((b) => b.onclick = () => {
+      db.settings.caces = b.dataset.c; save(); close(); renderHome();
+      toast(cacesById(b.dataset.c).label + " sélectionné");
+    });
   }
 
   // ---------- Export / import ----------
