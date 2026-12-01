@@ -6,6 +6,11 @@
   const LETTERS = "ABCDEFGH";
   const app = document.getElementById("app");
   const topInfo = document.getElementById("topInfo");
+  const tabs = document.getElementById("tabs");
+  function showTabs(active) {
+    tabs.classList.toggle("hidden", !active);
+    tabs.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.tab === active));
+  }
 
   // Identifiant stable par question = position dans la banque
   // Identifiant : champ « id » fixe s'il existe, sinon position (questions historiques de questions.js)
@@ -96,6 +101,7 @@
   // ---------- Écran d'accueil ----------
   function renderHome() {
     window.scrollTo(0, 0);
+    showTabs("quiz");
     const run = current();
     const st = db.settings;
     const cc = cacesById(st.caces);
@@ -255,6 +261,7 @@
     const goodSoFar = s.items.filter((i) => i.ok).length;
     if (!answered && !keepScroll) pending = [];
     if (!keepScroll) window.scrollTo(0, 0);
+    showTabs(null);
     topInfo.textContent = `✓ ${goodSoFar} / ${nbAnswered}`;
 
     const optHtml = item.order.map((origIdx, displayIdx) => {
@@ -341,6 +348,7 @@
   // ---------- Résultats & correction ----------
   function renderResults(id, filter = "ko") {
     removeBar();
+    showTabs(null);
     window.scrollTo(0, 0);
     const s = getSession(id);
     const good = s.items.filter((i) => i.ok).length;
@@ -457,8 +465,90 @@
     r.readAsText(f);
   }
 
+  // ---------- Onglet Apprendre ----------
+  const openLessons = new Set();
+  function renderLearn() {
+    removeBar();
+    showTabs("learn");
+    topInfo.textContent = "";
+    window.scrollTo(0, 0);
+    db.learn = db.learn || { checks: {} };
+    const checks = db.learn.checks;
+    const checkState = (b) => checks[b.id] || [];
+    const lessonProgress = (sec) => {
+      const cl = sec.blocks.filter((b) => b.type === "check");
+      if (!cl.length) return null;
+      const total = cl.reduce((a, b) => a + b.items.length, 0);
+      const done = cl.reduce((a, b) => a + checkState(b).filter(Boolean).length, 0);
+      return { done, total };
+    };
+    const block = (b) => {
+      switch (b.type) {
+        case "p": return `<p>${b.text}</p>`;
+        case "h": return `<h3>${b.text}</h3>`;
+        case "html": return b.html;
+        case "tip": return `<div class="tip ${b.warn ? "warn" : ""}">${b.warn ? "⚠️" : "💡"} <span>${b.text}</span></div>`;
+        case "list": return `<dl class="terms ${b.numbered ? "numbered" : ""}">${b.items.map(([t, d], i) =>
+          `<div>${b.numbered ? `<span class="num">${i + 1}</span>` : ""}<dt>${t}</dt><dd>${d}</dd></div>`).join("")}</dl>`;
+        case "steps": return `<ol class="steps">${b.items.map((x) => `<li>${x}</li>`).join("")}</ol>`;
+        case "table": return `<div class="table-wrap"><table><thead><tr>${b.head.map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${
+          b.rows.map((r) => `<tr><th>${r[0]}</th>${r[2] === "" ? `<td colspan="2">${r[1]}</td>` : `<td>${r[1]}</td><td>${r[2]}</td>`}</tr>`).join("")}</tbody></table></div>`;
+        case "check": {
+          const st = checkState(b);
+          return `<div class="checklist" data-cl="${b.id}"><div class="cl-head"><b>${b.title}</b><button class="link-btn" data-reset="${b.id}">Décocher</button></div>${
+            b.items.map((x, i) => `<label><input type="checkbox" data-i="${i}" ${st[i] ? "checked" : ""}><span>${x}</span></label>`).join("")}</div>`;
+        }
+        case "qa": return b.items.map(([q, a]) => `<details class="qa"><summary>${q}</summary><div class="qa-a">${a}</div></details>`).join("");
+        default: return "";
+      }
+    };
+    app.innerHTML = `
+      <h1>${LEARN.title}</h1>
+      <p class="muted" style="margin-top:-6px">${LEARN.intro}</p>
+      ${LEARN.sections.map((sec) => {
+        const pr = lessonProgress(sec);
+        return `<details class="lesson" data-sec="${sec.id}" ${openLessons.has(sec.id) ? "open" : ""}>
+          <summary><span class="l-icon">${sec.icon}</span><span class="l-title"><b>${sec.title}</b><small>${sec.sub}</small></span>
+          ${pr ? `<span class="pill ${pr.done === pr.total ? "ok" : "run"}" data-prog="${sec.id}">${pr.done}/${pr.total}</span>` : ""}<span class="chev">›</span></summary>
+          <div class="l-body">${sec.blocks.map(block).join("")}</div>
+        </details>`;
+      }).join("")}
+      <p class="muted small" style="text-align:center;margin-top:20px">Contenu indicatif : la disposition des commandes varie selon les modèles. Suis toujours les consignes de ton formateur.</p>
+    `;
+    app.querySelectorAll("details.lesson").forEach((d) => d.addEventListener("toggle", () => {
+      d.open ? openLessons.add(d.dataset.sec) : openLessons.delete(d.dataset.sec);
+    }));
+    const refreshProg = (secEl) => {
+      const sec = LEARN.sections.find((s) => s.id === secEl.dataset.sec);
+      const pr = lessonProgress(sec); const pill = secEl.querySelector("[data-prog]");
+      if (pr && pill) { pill.textContent = `${pr.done}/${pr.total}`; pill.className = `pill ${pr.done === pr.total ? "ok" : "run"}`; }
+    };
+    app.querySelectorAll(".checklist").forEach((cl) => {
+      const id = cl.dataset.cl;
+      cl.querySelectorAll("input").forEach((inp) => inp.onchange = () => {
+        const arr = checks[id] || (checks[id] = []);
+        arr[Number(inp.dataset.i)] = inp.checked; save(); refreshProg(cl.closest(".lesson"));
+      });
+      cl.querySelector("[data-reset]").onclick = () => {
+        checks[id] = []; save(); cl.querySelectorAll("input").forEach((i) => (i.checked = false)); refreshProg(cl.closest(".lesson"));
+      };
+    });
+  }
+
   // ---------- Navigation ----------
-  document.getElementById("homeBtn").onclick = () => { removeBar(); renderHome(); };
+  const route = () => (location.hash === "#apprendre" ? renderLearn() : renderHome());
+  window.addEventListener("hashchange", () => { removeBar(); route(); });
+  tabs.querySelectorAll("button").forEach((b) => b.onclick = () => {
+    const h = b.dataset.tab === "learn" ? "#apprendre" : "";
+    if (location.hash === h || (h === "" && !location.hash)) { removeBar(); route(); }
+    else if (h) location.hash = h;
+    else history.pushState("", "", location.pathname + location.search), route();
+  });
+  document.getElementById("homeBtn").onclick = () => {
+    removeBar();
+    if (location.hash) history.pushState("", "", location.pathname + location.search);
+    renderHome();
+  };
 
   // Clavier (pratique sur ordinateur) : A-D / 1-4 pour choisir, Entrée pour valider/suivant
   document.addEventListener("keydown", (e) => {
@@ -475,5 +565,6 @@
 
   // Au démarrage : reprendre directement la session en cours si elle existe
   const run = current();
-  run ? renderQuiz(run.id) : renderHome();
+  if (location.hash === "#apprendre") renderLearn();
+  else run ? renderQuiz(run.id) : renderHome();
 })();

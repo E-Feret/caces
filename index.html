@@ -22,11 +22,16 @@
     </button>
     <span id="topInfo" class="top-info"></span>
   </header>
+  <nav id="tabs" class="tabs hidden" aria-label="Sections">
+    <button data-tab="quiz">📝 S'entraîner</button>
+    <button data-tab="learn">📖 Apprendre</button>
+  </nav>
 
   <main id="app"></main>
 
   <script src="questions.js"></script>
   <script src="questions-r489-cat3.js"></script>
+  <script src="learn.js"></script>
   <script src="app.js"></script>
   <script>
     if ("serviceWorker" in navigator) {

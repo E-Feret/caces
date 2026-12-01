@@ -268,3 +268,103 @@ h2 { font-size: 19px; margin: 24px 0 10px; }
 .caces-opt[disabled] { opacity: .5; cursor: default; }
 @keyframes up { from { transform: translateY(40px); opacity: .6; } to { transform: none; opacity: 1; } }
 @keyframes fade { from { opacity: 0; } }
+
+/* ---------- Onglets ---------- */
+.tabs {
+  position: sticky; top: calc(env(safe-area-inset-top, 0px) + 60px); z-index: 8;
+  display: flex; gap: 6px; padding: 8px 14px;
+  background: color-mix(in srgb, var(--bg) 94%, transparent);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--line);
+}
+.tabs button {
+  flex: 1; max-width: 340px; margin: 0 auto; min-height: 44px; border-radius: 10px; border: 1px solid var(--line);
+  background: var(--card); font-weight: 650; cursor: pointer;
+}
+.tabs button.on { background: #1c1c1a; color: var(--accent); border-color: #1c1c1a; }
+@media (prefers-color-scheme: dark) { .tabs button.on { background: var(--accent); color: #1c1c1a; border-color: var(--accent); } }
+
+/* ---------- Fiches (Apprendre) ---------- */
+.lesson { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); margin-bottom: 10px; box-shadow: var(--shadow); overflow: hidden; }
+.lesson > summary { list-style: none; display: flex; align-items: center; gap: 12px; padding: 14px; cursor: pointer; min-height: 64px; }
+.lesson > summary::-webkit-details-marker { display: none; }
+.l-icon { font-size: 24px; width: 40px; height: 40px; display: grid; place-items: center; background: var(--info-bg); border-radius: 10px; flex: none; }
+.l-title { flex: 1; display: flex; flex-direction: column; }
+.l-title small { color: var(--muted); font-size: 14px; }
+.chev { font-size: 24px; color: var(--muted); transition: transform .15s; }
+.lesson[open] .chev { transform: rotate(90deg); }
+.l-body { padding: 0 14px 16px; border-top: 1px solid var(--line); }
+.l-body h3 { font-size: 16px; margin: 18px 0 8px; }
+.l-body p { margin: 12px 0; }
+
+.tip { display: flex; gap: 8px; background: var(--info-bg); border-radius: 10px; padding: 10px 12px; margin: 12px 0; font-size: 15px; }
+.tip.warn { background: var(--ko-bg); }
+
+.terms { margin: 10px 0; }
+.terms > div { position: relative; padding: 10px 0 10px 0; border-bottom: 1px solid var(--line); }
+.terms > div:last-child { border-bottom: 0; }
+.terms.numbered > div { padding-left: 38px; }
+.terms .num { position: absolute; left: 0; top: 10px; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: #1c1c1a; display: grid; place-items: center; font-weight: 800; font-size: 13px; }
+.terms dt { font-weight: 700; }
+.terms dd { margin: 2px 0 0; color: var(--muted); font-size: 15px; }
+
+.steps { counter-reset: st; list-style: none; padding: 0; margin: 8px 0; }
+.steps li { counter-increment: st; position: relative; padding: 8px 0 8px 40px; min-height: 30px; }
+.steps li::before { content: counter(st); position: absolute; left: 0; top: 6px; width: 28px; height: 28px; border-radius: 8px; background: #1c1c1a; color: var(--accent); display: grid; place-items: center; font-weight: 800; font-size: 14px; }
+.steps li + li { border-top: 1px dashed var(--line); }
+
+.table-wrap { overflow-x: auto; margin: 10px 0; }
+.table-wrap table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.table-wrap th, .table-wrap td { border: 1px solid var(--line); padding: 8px; text-align: left; vertical-align: top; }
+.table-wrap thead th { background: #1c1c1a; color: #fff; }
+.table-wrap tbody th { background: var(--info-bg); }
+
+.checklist { background: var(--bg); border-radius: 12px; padding: 4px 12px; margin: 12px 0; }
+.cl-head { display: flex; justify-content: space-between; align-items: center; padding: 8px 0 4px; }
+.link-btn { background: none; border: 0; color: var(--muted); font-size: 14px; text-decoration: underline; cursor: pointer; padding: 6px; }
+.checklist label { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--line); cursor: pointer; font-size: 15px; }
+.checklist input { width: 22px; height: 22px; flex: none; accent-color: var(--ok); margin: 0; }
+.checklist input:checked + span { color: var(--muted); text-decoration: line-through; }
+
+.qa { border: 1px solid var(--line); border-radius: 12px; margin: 10px 0; background: var(--bg); }
+.qa > summary { padding: 12px 14px; font-weight: 650; cursor: pointer; list-style: none; }
+.qa > summary::-webkit-details-marker { display: none; }
+.qa > summary::after { content: "Voir la réponse ▾"; display: block; font-weight: 600; font-size: 13px; color: var(--muted); margin-top: 6px; }
+.qa[open] > summary::after { content: "Masquer ▴"; }
+.qa-a { padding: 0 14px 14px; border-left: 4px solid var(--ok); margin: 0 14px 14px; padding: 10px 12px; background: var(--ok-bg); border-radius: 0 8px 8px 0; }
+
+.pedals { display: flex; gap: 10px; justify-content: center; align-items: flex-end; margin: 10px 0; }
+.pedal { flex: 1; max-width: 120px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 14px; }
+.pedal small { color: var(--muted); }
+.pedal-shape { display: block; width: 40px; height: 56px; border-radius: 8px; background: repeating-linear-gradient(0deg, #2a2a27 0 4px, #3d3d39 4px 8px); border: 2px solid #1c1c1a; }
+.pedal.wide .pedal-shape { width: 64px; }
+
+/* Schéma du chariot */
+.diagram { width: 100%; height: auto; display: block; margin: 8px 0; background: var(--bg); border-radius: 12px; }
+.d-ground { stroke: var(--muted); stroke-width: 2; stroke-dasharray: 6 5; }
+.d-cw { fill: #3d3d39; }
+.d-body { fill: var(--accent); stroke: #1c1c1a; stroke-width: 2; }
+.d-guard { fill: none; stroke: #1c1c1a; stroke-width: 6; stroke-linejoin: round; }
+.d-guard-top { stroke: #1c1c1a; stroke-width: 9; stroke-linecap: round; }
+.d-seat { fill: #2a2a27; }
+.d-steer { stroke: #1c1c1a; stroke-width: 4; }
+.d-steer-wheel { fill: none; stroke: #1c1c1a; stroke-width: 3; }
+.d-tilt { stroke: #8a8a83; stroke-width: 7; stroke-linecap: round; }
+.d-mast { fill: #55554f; }
+.d-mast2 { fill: #77776f; }
+.d-cyl { fill: #b9b9b0; stroke: #55554f; }
+.d-chain { stroke: #1c1c1a; stroke-width: 3; stroke-dasharray: 3 2; }
+.d-backrest { fill: none; stroke: #1c1c1a; stroke-width: 2.5; }
+.d-thin { stroke: #1c1c1a; stroke-width: 1.5; }
+.d-carriage { fill: #2a2a27; }
+.d-fork { fill: #3d3d39; }
+.d-wheel { fill: #1c1c1a; }
+.d-hub { fill: #9a9a92; }
+.d-tags line { stroke: var(--ko); stroke-width: 1.5; }
+.d-tags circle { fill: var(--ko); }
+.d-tags text { fill: #fff; font: 700 11px system-ui, sans-serif; text-anchor: middle; }
+@media (prefers-color-scheme: dark) {
+  .d-guard, .d-steer-wheel, .d-backrest { stroke: #d8d8d0; }
+  .d-guard-top, .d-steer, .d-thin, .d-chain { stroke: #d8d8d0; }
+  .d-wheel { fill: #000; stroke: #777; }
+}

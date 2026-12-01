@@ -39,6 +39,8 @@ Installable sur téléphone (PWA) et utilisable hors ligne.
 ## Contenu
 - `questions.js` : liste des CACES (sélecteur), thèmes et tronc commun R489.
 - `questions-r489-cat3.js` : module catégorie 3, chariots frontaux en porte-à-faux ≤ 6 t, plus les notions de physique et abaques (rattachées au tronc commun).
+- `learn.js` : onglet « Apprendre », fiches pratiques cat. 3 (anatomie avec schéma, poste de conduite, prise de poste,
+  réflexes de conduite, prise/dépose de palette, fin de poste, mises en situation). Checklists cochables, sauvegardées.
 - Tronc commun : 223 questions · Spécifiques cat. 3 : 61 · Session « Catégorie 3 » : 284 questions.
 - Couverture des 8 thèmes théoriques du programme R489 : connaissances générales et dispositif CACES, technologie, catégories,
   physique, stabilité, risques, exploitation, vérifications d'usage (prise et fin de poste).
